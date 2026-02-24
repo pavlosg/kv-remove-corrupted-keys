@@ -44,10 +44,27 @@ class Client:
         self.random = random.Random()
 
     def connect(self):
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        host = self.host
+        if host.startswith('[') and host.endswith(']'):
+            host = host[1:-1]
+        for (family, type, proto, canonname, sockaddr) in socket.getaddrinfo(host, self.port, socket.AF_UNSPEC, socket.SOCK_STREAM):
+            try:
+                self._connect(family, type, sockaddr)
+                return
+            except Exception:
+                pass
+        self._connect(socket.AF_INET, socket.SOCK_STREAM, (host, self.port))
+    
+    def _connect(self, family, type, sockaddr):
+        self.sock = socket.socket(family, type)
         if self.ssl:
             self.sock = ssl._create_unverified_context().wrap_socket(self.sock)
-        self.sock.connect((self.host, self.port))
+        try:
+            self.sock.connect(sockaddr)
+        except:
+            self.sock.close()
+            self.sock = None
+            raise
 
     def send(self, req):
         self.sock.sendall(req.encode())
@@ -55,7 +72,7 @@ class Client:
     def _recv(self, count):
         data = b''
         while len(data) < count:
-            data += self.sock.recv(count)
+            data += self.sock.recv(count - len(data))
         return data
 
     def recv(self):

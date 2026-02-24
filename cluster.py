@@ -15,7 +15,9 @@ def check_status(resp: mcbp.Response):
 
 class Cluster:
     def __init__(self, connstr, username, password, client_name='cb_kv_client'):
-        m = re.match(r'couchbase(s?)://([^:]+)(:\d+)?$', connstr)
+        m = re.match(r'couchbase(s?)://([^:]+|\[[0-9a-fA-F:]+\])(:\d+)?$', connstr)
+        if m is None:
+            raise ValueError('Invalid connection string')
         self.ssl = m.group(1) == 's'
         self.host = m.group(2)
         self.port = 11207 if self.ssl else 11210
@@ -69,8 +71,8 @@ class Bucket:
         config = json.loads(check_status(client.get_cluster_config()).value)
         for server in config['vBucketServerMap']['serverList']:
             host = server.split(':')
-            port = int(host[1])
-            host = host[0]
+            port = int(host[-1])
+            host = ':'.join(host[:-1])
             if host == '$HOST':
                 host = self.cluster.host
             if self.cluster.ssl:
