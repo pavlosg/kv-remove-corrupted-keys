@@ -43,6 +43,7 @@ def parse_args():
     parser.add_argument('--collection', default='_default')
     parser.add_argument('--start', type=quoted_str, default='')
     parser.add_argument('--end', type=quoted_str, default='\\xff'*240)
+    parser.add_argument('--substring', type=quoted_str, help='Only keys containing this substring')
     parser.add_argument('--delete', action='store_true', help='Delete keys found')
     return parser.parse_args()
 
@@ -60,6 +61,8 @@ def main():
         if opt.delete:
             keys = list(keys)
         for key, vbid in keys:
+            if opt.substring and opt.substring not in key:
+                continue
             print('Got', key, 'vb:', vbid)
             if opt.delete:
                 coll.delete(key, vbucket_id=vbid)
