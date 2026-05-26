@@ -58,11 +58,11 @@ def main():
     try:
         coll = bucket.scope(opt.scope).collection(opt.collection)
         keys = coll.scan_keys(opt.start, opt.end)
+        if opt.substring:
+            keys = filter(lambda kv: opt.substring in kv[0], keys)
         if opt.delete:
             keys = list(keys)
         for key, vbid in keys:
-            if opt.substring and opt.substring not in key:
-                continue
             print('Got', key, 'vb:', vbid)
             if opt.delete:
                 coll.delete(key, vbucket_id=vbid)
